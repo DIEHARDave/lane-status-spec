@@ -71,8 +71,14 @@ Every producer MUST publish a Klipper object named `lane_status`:
 | `compat_profiles` | list | Extra surfaces published: `afc`, `slicer` |
 | `units`, `lanes` | lists | Names; lanes in display order |
 | `current_lane` | string or null | Lane feeding the active extruder |
-| `state` | string | `Idle`, `Loading`, `Unloading`, `Ejecting`, `Error`, ... (AFC's words, capitalized) |
+| `state` | string | `Idle`, `Loading`, `Unloading`, `Ejecting`, `Error`, ... (AFC's words, capitalized; the full list is REFERENCE.md Part A §4.1). A tool changer SHOULD use `ToolSwap` for a whole change, or `ToolDock` and `ToolPickup` for its halves, and SHOULD NOT report a change as `Loading` or `Unloading` |
 | `error` | object | `{active, message, type}` |
+
+**One producer per machine, including stacked systems.** A machine has one `lane_status`
+object, so when one system feeds another, only one of them publishes it, and each decides at
+config load. When a filament system feeds a tool changer (AFC lanes into INDX tools, say), the
+filament system publishes and the tool changer does not. The filament system names each lane's
+tool in its records' `tool` field (REFERENCE.md Part B §7).
 
 #### 2.2 Rules for every object
 
@@ -217,7 +223,7 @@ OrcaSlicer's reader.
 | `lss_version`, `writer` | string | MUST | `"0.1"`; producer name |
 | `lane_name` | string | MUST | Joins the record to `lane_status` |
 | `loaded` | bool or null | MUST | Explicit presence; `null` when the producer cannot tell, such as a gate not yet checked since power-on |
-| `extruder_index` | int | SHOULD | 0-based extruder the lane feeds |
+| `extruder_index` | int or null | SHOULD | 0-based Klipper `[extruder]` the lane feeds. On a tool changer where several tools share one `[extruder]`, it is `null` and the record's `tool` names the lane's tool (`"T3"`); a tool changer with an `[extruderN]` per tool gives the real index |
 | `vendor_name`, `name` | string | SHOULD | Manufacturer and product name (Happy Hare's keys) |
 | `spool_id` | int or null | SHOULD | Spoolman spool |
 

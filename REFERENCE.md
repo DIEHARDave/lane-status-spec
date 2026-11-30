@@ -965,8 +965,8 @@ Group 2: proposed fields Orca doesn't read yet.
 | `writer` | string | | MUST | Producer name, as in `lane_status.producer.name` | no | — |
 | `lane_name` | string | | MUST | The lane's name in `lane_status` / `AFC_lane` (`E2`, `lane4`). It joins the record to live state | no | (A: the key) |
 | `loaded` | bool | | MUST | Explicit presence. Consumers that know this field MUST prefer it over inferring from `material` | no | — |
-| `extruder_index` | int | | SHOULD | 0-based extruder the lane feeds | no (#16508) | A |
-| `tool` | string\|null | | SHOULD | Current slicer tool, `"T3"`, or null when unmapped | no | — |
+| `extruder_index` | int\|null | | SHOULD | 0-based Klipper `[extruder]` the lane feeds; `null` on a tool changer whose tools share one `[extruder]` (SPEC.md §5) | no (#16508) | A |
+| `tool` | string\|null | | SHOULD | Current slicer tool, `"T3"`, or null when unmapped. On a tool changer, the lane's own tool | no | — |
 | `vendor_name` | string | | SHOULD | Manufacturer (`"Polymaker"`, `"Generic"`) as Orca's `filament_vendor` means it. **Happy Hare's key, adopted** | no (#13719) | HH, H (also `vendor`); S writes `vendor` |
 | `name` | string | | SHOULD | Product name without color or variant (`"PolyLite PLA"`): the mint input. **Happy Hare's key, adopted** | no | HH, H (also `spool_name`), S |
 | `td` | number\|null | | MAY | HueForge transmission distance (TD-1). Same key as Happy Hare and AFC | no | HH A |
