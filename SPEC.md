@@ -272,6 +272,61 @@ A lane points at a spool; it does not copy a tracker's data model.
 The trackers, lane-to-tracker links and tag formats in use today are surveyed in REFERENCE.md
 Part C.
 
+#### 6.1 Local spool records
+
+A tracker other than Spoolman that keeps its spools on the printer (a local tracker, such as
+`lanetag`) serves each spool as a local spool record, so a consumer shows both kinds of spool with one
+view. It takes the field names, units and nesting of Spoolman's spool object
+(`GET /api/v1/spool/{id}`, Spoolman 0.27), with three differences: `id` is a string,
+`filament.orca_filament_id` is a plain field instead of a JSON-encoded extra, and `last_lane`
+and `updated` are added. The tracker is the only writer. Consumers change a record
+through the tracker's own interface, never by writing its storage.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | string | yes | The `id` a lane's `spool` ref carries with this tracker's name |
+| `registered` | string, ISO 8601 UTC | yes | When the spool was added |
+| `first_used`, `last_used` | string or null | no | ISO 8601 UTC |
+| `initial_weight` | number or null, g | no | Net filament on the spool when added |
+| `spool_weight` | number or null, g | no | Empty spool |
+| `used_weight` | number, g | yes | Filament taken off the spool |
+| `location`, `lot_nr`, `comment` | string or null | no | |
+| `archived` | bool | yes | |
+| `tags` | list | yes, may be empty | `{uid, format}` per physical tag: `uid` uppercase hex without separators, `format` as in a lane record's `tag` |
+| `last_lane` | string or null | no | Name of the lane that last held the spool. History only; the lane records say what is loaded now |
+| `updated` | string, ISO 8601 UTC | yes | Last change to the record |
+| `filament.name`, `filament.material` | string or null | no | |
+| `filament.density` | number, g/cm³ | yes | |
+| `filament.diameter` | number, mm | yes | |
+| `filament.weight` | number or null, g | no | Net filament of a full spool of this product |
+| `filament.spool_weight` | number or null, g | no | |
+| `filament.color_hex` | string or null | no | `RRGGBB`, optionally `AA`, no `#` (Spoolman's form) |
+| `filament.multi_color_hexes` | string or null | no | Comma-separated, as `color_hex` |
+| `filament.multi_color_direction` | string or null | no | `coaxial` or `longitudinal`; set only with `multi_color_hexes` |
+| `filament.settings_extruder_temp`, `filament.settings_bed_temp` | int or null, °C | no | |
+| `filament.orca_filament_id` | string or null | no | Section 6's slicer id, as a plain string |
+| `filament.vendor` | object or null | no | null when the maker is unknown |
+| `filament.vendor.name` | string | with `vendor` | |
+| `filament.vendor.empty_spool_weight` | number or null, g | no | |
+
+Remaining filament is `initial_weight - used_weight`, or `filament.weight - used_weight` when
+`initial_weight` is null, never below 0, and unknown when both are null; this is Spoolman's
+rule. The record does not store it, so it cannot disagree with `used_weight`. Anything else a
+tracker keeps in a record is vendor-prefixed (section 7).
+
+**Export to Spoolman.** A tracker that moves its spools into Spoolman maps each record as below,
+then rewrites every lane record whose `spool` names the exported spool to
+`{"tracker": "spoolman", "id": "<new id>"}` with `spool_id` set, and stops serving the record.
+
+| Record | Spoolman |
+|---|---|
+| `filament.vendor` | The vendor with that `name`, else a new one with `name`, `empty_spool_weight` |
+| `filament` | The filament of that vendor with the same `name`, `material` and `color_hex`, else a new one with every `filament.*` field above |
+| `filament.orca_filament_id` | Filament extra `orca_filament_id`, JSON-encoded (section 6); never over a non-empty value |
+| `first_used`, `last_used`, `initial_weight`, `spool_weight`, `used_weight`, `location`, `lot_nr`, `comment`, `archived` | The new spool's fields of the same names |
+| `tags` | `POST /api/v1/spool/{id}/tag` per tag, `{uid, format}` (Spoolman 0.27.0 and later) |
+| `id`, `registered`, `last_lane`, `updated` | Not exported. Spoolman sets `registered` itself when it creates the spool |
+
 ### 7. Versioning
 
 `spec_version` and `lss_version` are `major.minor`; a minor version adds optional keys or
