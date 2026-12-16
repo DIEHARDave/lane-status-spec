@@ -1386,8 +1386,9 @@ Readers that decode several of these (secondary evidence of the layouts):
 
 Interfaces one product offers screens and other clients beyond this RFC's objects. They are
 that product's names (Part A §8 V2), recorded here so consumer and producer read one contract.
-**[V]** rows were read in source at the revision named. **Proposed, lanetag 1.0** rows are
-agreed with the author and not in the revision named; they make up contract 1.0 (§1.1).
+**[V]** rows were read in source at the revision named. **Proposed, lanetag 1.0** and
+**Proposed, lanetag 1.1** rows are agreed with the author and not in the revision named; they
+make up contract 1.0 and its first minor, 1.1 (§1.1).
 
 ## 1. lanetag-klipper
 
@@ -1425,13 +1426,14 @@ a line in §1.7, before a lanetag-klipper release ships them.
 | `write` | object or null | `NFC_WRITE` job: `state` (`waiting`, `done`, `failed`), `title`, `format`, `spool`, `timeout`, `message`, `written` once done | [V] |
 | `slot_reader` | bool | Readers sit in the slots (Snapmaker U1); writing is refused | [V] |
 | `remote`, `qr_scanning`, `qr_error`, `pressure_advance`, `backup_lanes` | | Network scans, camera QR scan, pressure-advance recording, AFC backup lanes. Not part of the screen contract | [V] |
-| `pa_override` | bool | lanetag-klipper sets pressure advance for the loaded spool. A screen that would set it on spool activation does not while this is true | Proposed, lanetag 1.0 |
-| `registry_revision` | int | Changes whenever a registry record changes (§1.5) | Proposed, lanetag 1.0 |
+| `pa_override` | bool | lanetag-klipper sets pressure advance for the loaded spool: its override setting is on and it wraps `SET_PRESSURE_ADVANCE`. False on a printer without that command or without head-spool tracking. A screen that would set pressure advance on spool activation does not while this is true | Proposed, lanetag 1.0 |
+| `registry_revision` | int | Changes whenever a registry record changes (§1.5) | Proposed, lanetag 1.1 |
 | `contract` | string | §1.1 | Proposed, lanetag 1.0 |
 
 `lane_tags lanetag_klipper` [V]: `spec_version` `"0.1"`, `version` (the lanetag-klipper
 version), `tags.readers.lanetag_klipper` `{type, alive, lanes: [], port}`, `tags.lanes` `{}`,
-`tags.pending`, `assign` `"NFC_ASSIGN"`, `cancel` `"NFC_CANCEL"`. `lanes` and `tags.lanes` are
+`tags.pending`, `assign` `"NFC_ASSIGN"`, `cancel` `"NFC_CANCEL"`; from contract 1.0 also
+`contract`, as in §1.2. `lanes` and `tags.lanes` are
 empty on every platform in this revision, the U1's per-slot readers included.
 
 ### 1.3 Endpoints
@@ -1448,11 +1450,11 @@ objects. Every v0.13.1 endpoint also answers under `ff_nfc/`.
 | `assign` | `{"slot": n}` | lanetag-klipper assigns the pending scan to slot n | [V] |
 | `cancel` | `{}` | Closes the prompt | [V] |
 | `screen` | `{"client", "lease"}` | §1.4 | [V] |
-| `consumed` | `{"lane", "uid", "spool"}`, `spool` a SPEC.md §6 ref or null | The client applied the pending scan to `lane` itself. lanetag-klipper closes the scan, binds `uid` to `spool` in that spool's tracker, and writes no `lane_data`. Fails when no scan is pending or its UID is not `uid` | Proposed, lanetag 1.0 |
-| `rescan` | `{}` | As `NFC_RESCAN` | Proposed, lanetag 1.0 |
+| `consumed` | `{"lane", "spool"}` and optional `uid`; `spool` a SPEC.md §6 ref, a plain Spoolman id, or null | The client applied the pending scan to `lane` itself. lanetag-klipper closes the scan, binds the tag's UID to `spool` in that spool's tracker, and writes no `lane_data`. Replies `{"uid", "spool", "bind"}`; `bind` is false when there is nothing to bind (a QR label, no spool, no Spoolman, or `bind_card_uid` off). Fails when no scan is pending, when `uid` is given and is not the pending tag's, and for a tracker other than `spoolman` until the registry (§1.5) | Proposed, lanetag 1.0 |
+| `rescan` | `{}`, optional `slot` | As `NFC_RESCAN`; `slot` picks one of the per-slot readers (Snapmaker U1) | Proposed, lanetag 1.0 |
 | `prompt` | `{}` | As `NFC_PROMPT`: offer the last scan again | Proposed, lanetag 1.0 |
 | `create_spool` | `{}` | As `NFC_CREATE_SPOOL` | Proposed, lanetag 1.0 |
-| `write` | `{"spool"}` or `{"material", "color", "brand", "name"}`, plus `format` (`auto`, `openspool`, `openprinttag`) and `timeout` | As `NFC_WRITE`; progress in `write` | Proposed, lanetag 1.0 |
+| `write` | `{"spool"}` or `{"material", "color", "brand", "name"}` with optional whole-number `nozzle_temp`, `bed_temp` and `weight`, plus `format` (`auto`, `openspool`, `openprinttag`) and `timeout` | As `NFC_WRITE`; progress in `write` | Proposed, lanetag 1.0 |
 | `write_cancel` | `{}` | As `NFC_WRITE_CANCEL` | Proposed, lanetag 1.0 |
 
 ### 1.4 Screen lease
@@ -1467,13 +1469,16 @@ Proposed, lanetag 1.0:
 - Client ids in use: `helixscreen-native` (HelixScreen's built-in integration) and
   `helixscreen` (the lanetag-helixscreen plugin). The plugin does not take a lease where
   HelixScreen reports `helix.printer.native("lanetag_klipper")`.
-- While a `helixscreen-native` lease is live, `screen` names it, and with `lane_data: auto`
+- `screen` names `helixscreen-native` while its lease is live, and otherwise the client that
+  claimed last. When the `helixscreen-native` lease ends while another client's is live, that
+  client takes over at once.
+- While a `helixscreen-native` lease is live, with `lane_data: auto`
   lanetag-klipper writes no `lane_data`: that screen commits lane edits itself and is the lane
   writer. Under any other lease `lane_data: auto` behaves as in v0.13.1.
 
 ### 1.5 Registry storage
 
-Proposed, lanetag 1.0. lanetag-klipper's local spools (tracker name `lanetag`), for printers
+Proposed, lanetag 1.1. lanetag-klipper's local spools (tracker name `lanetag`), for printers
 without Spoolman. Written from the Klipper side, no Moonraker component.
 
 - Moonraker database namespace `lanetag_spools` (name the author's call).
@@ -1497,7 +1502,7 @@ without Spoolman. Written from the Klipper side, no Moonraker component.
 | `contract` | The contract version the case was written for |
 | `case` | One sentence: what must happen |
 | `status` | The status as Klipper sends it before the calls; a partial frame lists only changed keys |
-| `calls` | Requests a client makes (`method`, `params`) and lanetag-klipper's `result` or `error` |
+| `calls` | Requests a client makes (`method`, `params`) and lanetag-klipper's `result` or `error`. A `result` lists the keys the reply must hold; the reply may hold others |
 | `after` | Keys the status must hold once the calls are answered |
 | `lane_data_written` | Whether lanetag-klipper writes `lane_data` in the case |
 
@@ -1508,4 +1513,5 @@ same files.
 
 | Contract | Change |
 |---|---|
-| 1.0 | Proposed: `contract`, `choices.slots[].lane`, `info.slots[].lane`, `pa_override`, `registry_revision`; endpoints `consumed`, `rescan`, `prompt`, `create_spool`, `write`, `write_cancel`; per-client leases; registry storage |
+| 1.0 | Proposed: `contract` (also in `lane_tags lanetag_klipper`), `choices.slots[].lane`, `info.slots[].lane`, `pa_override`; endpoints `consumed`, `rescan`, `prompt`, `create_spool`, `write`, `write_cancel`; per-client leases |
+| 1.1 | Proposed: `registry_revision`; registry storage and its endpoints |

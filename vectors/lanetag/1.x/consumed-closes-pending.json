@@ -20,7 +20,7 @@
     {
       "method": "printer.lanetag_klipper.consumed",
       "params": {"lane": "lane2", "uid": "04A1B2C3D4E5F6", "spool": {"tracker": "spoolman", "id": "12"}},
-      "result": {}
+      "result": {"uid": "04A1B2C3D4E5F6", "bind": true}
     }
   ],
   "after": {
