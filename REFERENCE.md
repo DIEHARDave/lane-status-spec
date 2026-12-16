@@ -1494,15 +1494,16 @@ without Spoolman. Written from the Klipper side, no Moonraker component.
 
 ### 1.6 Test vectors
 
-`vectors/lanetag/<major>.x/` in this repository, one JSON file per case; the first is
-`vectors/lanetag/1.x/consumed-closes-pending.json`. Each file holds:
+`vectors/lanetag/<major>.x/` in this repository, one JSON file per case: for 1.x the
+`consumed` call, the screen lease rules (`lease-*`), `lane_data` under a native or plugin
+lease, and `pa_override` (`pa-override-*`). Each file holds:
 
 | Key | Meaning |
 |---|---|
 | `contract` | The contract version the case was written for |
 | `case` | One sentence: what must happen |
 | `status` | The status as Klipper sends it before the calls; a partial frame lists only changed keys |
-| `calls` | Requests a client makes (`method`, `params`) and lanetag-klipper's `result` or `error`. A `result` lists the keys the reply must hold; the reply may hold others |
+| `calls` | Requests a client makes (`method`, `params`) and lanetag-klipper's `result` or `error`. A `result` lists the keys the reply must hold; the reply may hold others. `"error": true` means the call must fail and change nothing |
 | `after` | Keys the status must hold once the calls are answered |
 | `lane_data_written` | Whether lanetag-klipper writes `lane_data` in the case |
 
