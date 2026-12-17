@@ -1495,7 +1495,7 @@ without Spoolman. Written from the Klipper side, no Moonraker component.
 ### 1.6 Test vectors
 
 `vectors/lanetag/<major>.x/` in this repository, one JSON file per case: for 1.x the
-`consumed` call, the screen lease rules (`lease-*`), `lane_data` under a native or plugin
+`consumed` call, the screen lease rules (`lease-*`, lease expiry with `advance`), `lane_data` under a native or plugin
 lease, and `pa_override` (`pa-override-*`). Each file holds:
 
 | Key | Meaning |
@@ -1503,7 +1503,7 @@ lease, and `pa_override` (`pa-override-*`). Each file holds:
 | `contract` | The contract version the case was written for |
 | `case` | One sentence: what must happen |
 | `status` | The status as Klipper sends it before the calls; a partial frame lists only changed keys |
-| `calls` | Requests a client makes (`method`, `params`) and lanetag-klipper's `result` or `error`. A `result` lists the keys the reply must hold; the reply may hold others. `"error": true` means the call must fail and change nothing |
+| `calls` | Requests a client makes (`method`, `params`) and lanetag-klipper's `result` or `error`. A `result` lists the keys the reply must hold; the reply may hold others. `"error": true` means the call must fail and change nothing. A step `{"advance": <s>}` instead of a request moves the replayer's clock forward s seconds (no real wait); its optional `status` lists keys the status must hold right after. A lease of s seconds taken at time t is live before t + s and gone at t + s |
 | `after` | Keys the status must hold once the calls are answered |
 | `lane_data_written` | Whether lanetag-klipper writes `lane_data` in the case |
 
