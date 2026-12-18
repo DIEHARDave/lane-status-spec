@@ -1496,7 +1496,8 @@ without Spoolman. Written from the Klipper side, no Moonraker component.
 
 `vectors/lanetag/<major>.x/` in this repository, one JSON file per case: for 1.x the
 `consumed` call, the screen lease rules (`lease-*`, lease expiry with `advance`), `lane_data` under a native or plugin
-lease, and `pa_override` (`pa-override-*`). Each file holds:
+lease, `pa_override` (`pa-override-*`), and `write` refusing a color that is not RRGGBB
+(`write-bad-color-refused`). Each file holds:
 
 | Key | Meaning |
 |---|---|
