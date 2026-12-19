@@ -1513,11 +1513,11 @@ Spoolman ids and are null for a local spool.
 
 | Endpoint | Change |
 |---|---|
-| `create_spool` | Makes a local spool from the scan (SPEC.md §6.2) and links the tag. Replies `spool_ref` too. Fails, as with Spoolman, when the tag already has a spool |
+| `create_spool` | Makes a local spool from the scan (SPEC.md §6.2) and links the tag. Optional `uid`, as in `consumed`: the call fails when another tag is waiting by then, so a client never gets a spool made from a tag it did not show. Replies `spool_ref` too. Fails, as with Spoolman, when the tag already has a spool |
 | `assign` | Replies `spool_ref` too, null when the tag has no spool. With one, sets the spool's lane in `lanes` and its `last_lane`. Makes no spool by itself |
 | `consumed` | Takes a `local` ref in `spool`: links the tag to it and sets its lane, as `assign` does. Null still means no spool, and takes any spool out of that lane. Replies `spool_ref` too |
 
-A screen that remembers spools without asking calls `create_spool` before `assign` or
+A screen that remembers spools without asking calls `create_spool` with `uid` before `assign` or
 `consumed` when `choices.create_spool` is true.
 
 **New endpoints.** `id` is a record's `id`. All but `spools` and `spool` fail, changing nothing,
