@@ -1428,6 +1428,7 @@ a line in §1.7, before a lanetag-klipper release ships them.
 | `remote`, `qr_scanning`, `qr_error`, `pressure_advance`, `backup_lanes` | | Network scans, camera QR scan, pressure-advance recording, AFC backup lanes. Not part of the screen contract | [V] |
 | `pa_override` | bool | lanetag-klipper sets pressure advance for the loaded spool: its override setting is on and it wraps `SET_PRESSURE_ADVANCE`. False on a printer without that command or without head-spool tracking. A screen that would set pressure advance on spool activation does not while this is true | Proposed, lanetag 1.0 |
 | `registry_revision` | int | Changes whenever a registry record changes (§1.5) | Proposed, lanetag 1.1 |
+| `scale` | object or null | The scale on a LaneTag Bridge: `source` (`hx711`, `bluetooth`), `state`, `device`, `grams` (int or null), `settled` (bool), `held` (bool: a `scale` call's `hold` is live, so no weight goes to the tracker on its own). Optional: `needs_zero` and `calibrated: false` (run tare, then calibrate), `error`, `sent` (the last weight sent: `grams`, `ok`, `message`, `spool_id`, `time`). Null without a scale | Proposed, lanetag 1.1 |
 | `contract` | string | §1.1 | Proposed, lanetag 1.0 |
 
 `lane_tags lanetag_klipper` [V]: `spec_version` `"0.1"`, `version` (the lanetag-klipper
@@ -1456,6 +1457,7 @@ objects. Every v0.13.1 endpoint also answers under `ff_nfc/`.
 | `create_spool` | `{}` | As `NFC_CREATE_SPOOL` | Proposed, lanetag 1.0 |
 | `write` | `{"spool"}` or `{"material", "color", "brand", "name"}` with optional whole-number `nozzle_temp`, `bed_temp` and `weight`, plus `format` (`auto`, `openspool`, `openprinttag`) and `timeout` | As `NFC_WRITE`; progress in `write` | Proposed, lanetag 1.0 |
 | `write_cancel` | `{}` | As `NFC_WRITE_CANCEL` | Proposed, lanetag 1.0 |
+| `scale` | `{}`, optional `hold` (s, up to 300: no automatic weight send while a client shows the scale; sent with every poll), `action` (`tare`, `calibrate` with `grams`, `empty`, `full`, `current`, `pick` with `spool` and optional `label`, `settings` with `settings`), `grams`, `settings` | Replies `reader`, `bridge`, `settings`, `scale` (as in §1.2), `options`, `last` (the spool to weigh: `title`, `uid`, `time`, `picked`, `spool_id`, `tracker`, `spool`, `filament`), `action` and `printing`. An action runs in the reader's thread: `action` has `id` and `state` (`running`, `done`, `failed`, with `message`); poll until that `id` is done. `pick` weighs that spool instead of the last scan until a newer scan; `spool: 0` forgets it. `settings` restarts the bridge and is refused while printing | Proposed, lanetag 1.1 |
 
 ### 1.4 Screen lease
 
@@ -1516,4 +1518,4 @@ same files.
 | Contract | Change |
 |---|---|
 | 1.0 | Proposed: `contract` (also in `lane_tags lanetag_klipper`), `choices.slots[].lane`, `info.slots[].lane`, `pa_override`; endpoints `consumed`, `rescan`, `prompt`, `create_spool`, `write`, `write_cancel`; per-client leases |
-| 1.1 | Proposed: `registry_revision`; registry storage and its endpoints |
+| 1.1 | Proposed: `registry_revision`; registry storage and its endpoints; `scale` in the status and the `scale` endpoint |
