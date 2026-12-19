@@ -1423,8 +1423,9 @@ a line in §1.7, before a lanetag-klipper release ships them.
 | `choices` | object or null | While `pending`: `hint`, `create_spool` (bool), `slots` (below); else null | [V] |
 | `choices.slots[]` | object | `slot` (int), `label`, `material`, `color`, `loaded` | [V] |
 | `choices.slots[].lane` | string | The producer's lane name for the slot (SPEC.md §2.2), as `lane_status` and `lane_data` name it | Proposed, lanetag 1.0 |
-| `write` | object or null | `NFC_WRITE` job: `state` (`waiting`, `done`, `failed`), `title`, `format`, `spool`, `timeout`, `message`, `written` once done | [V] |
-| `slot_reader` | bool | Readers sit in the slots (Snapmaker U1); writing is refused | [V] |
+| `write` | object or null | `NFC_WRITE` job: `state` (`waiting`, `done`, `failed`), `title`, `format`, `spool`, `timeout`, `message`, `written` once done. From contract 1.0 also `force` (bool) and `slot` (the 1-based slot being written, null for a shared reader) | [V]; `force`, `slot` Proposed, lanetag 1.0 |
+| `slot_reader` | bool | Readers sit in the slots (Snapmaker U1) | [V] |
+| `slot_write` | bool | The readers in the slots can write: `write` takes `slot`. False on a shared reader. Where `slot_reader` is true and this is false or absent, writing is refused and a screen offers none | Proposed, lanetag 1.0 |
 | `remote`, `qr_scanning`, `qr_error`, `pressure_advance`, `backup_lanes` | | Network scans, camera QR scan, pressure-advance recording, AFC backup lanes. Not part of the screen contract | [V] |
 | `pa_override` | bool | lanetag-klipper sets pressure advance for the loaded spool: its override setting is on and it wraps `SET_PRESSURE_ADVANCE`. False on a printer without that command or without head-spool tracking. A screen that would set pressure advance on spool activation does not while this is true | Proposed, lanetag 1.0 |
 | `registry_revision` | int | Changes whenever a registry record changes (§1.5) | Proposed, lanetag 1.1 |
@@ -1455,10 +1456,28 @@ objects. Every v0.13.1 endpoint also answers under `ff_nfc/`.
 | `rescan` | `{}`, optional `slot` | As `NFC_RESCAN`; `slot` picks one of the per-slot readers (Snapmaker U1) | Proposed, lanetag 1.0 |
 | `prompt` | `{}` | As `NFC_PROMPT`: offer the last scan again | Proposed, lanetag 1.0 |
 | `create_spool` | `{}` | As `NFC_CREATE_SPOOL` | Proposed, lanetag 1.0 |
-| `write` | `{"spool"}` or `{"material", "color", "brand", "name"}` with optional whole-number `nozzle_temp`, `bed_temp` and `weight`, plus `format` (`auto`, `openspool`, `openprinttag`) and `timeout` | As `NFC_WRITE`; progress in `write` | Proposed, lanetag 1.0 |
+| `write` | `{"spool"}` or `{"material", "color", "brand", "name"}` with optional whole-number `nozzle_temp`, `bed_temp` and `weight`, plus `format` (`auto`, `openspool`, `openprinttag`), `timeout`, `force` and `slot` | As `NFC_WRITE`; progress in `write`. `force` and `slot` are described below | Proposed, lanetag 1.0 |
 | `write_cancel` | `{}` | As `NFC_WRITE_CANCEL` | Proposed, lanetag 1.0 |
 | `scale` | `{}`, optional `hold` (s, up to 300: no automatic weight send while a client shows the scale; sent with every poll), `action` (`tare`, `calibrate` with `grams`, `empty`, `full`, `current`, `pick` with `spool` and optional `label`, `settings` with `settings`), `grams`, `settings` | Replies `reader`, `bridge`, `settings`, `scale` (as in §1.2), `options`, `last` (the spool to weigh: `title`, `uid`, `time`, `picked`, `spool_id`, `tracker`, `spool`, `filament`), `action` and `printing`. An action runs in the reader's thread: `action` has `id` and `state` (`running`, `done`, `failed`, with `message`); poll until that `id` is done. `pick` weighs that spool instead of the last scan until a newer scan; `spool: 0` forgets it. `settings` restarts the bridge and is refused while printing | Proposed, lanetag 1.1 |
 | `ports` | `{}`, or `{"port", "role"}` (`role` `reader` or `scale`), or `{"forget": true, "role"}` | Replies `ports` (each USB serial port: `path`, `stable` (its `/dev/serial/by-id` name), `vid`, `pid`, `product`, `auto` (opened without being named), `in_use`, `excluded` (a Klipper MCU or another config section uses it), `role`), `reader` and `scale` (`device`, `source`: `config`, `saved` or `""`, `path`), `find` and `printing`. `port` tries only that port for the role and keeps it; `forget` forgets the kept port. Runs in the reader's thread: `find` has `id` and `state` (`queued`, `running`, `done`, `failed`, with `message`). Refused while printing and when the config names the port. lanetag-klipper opens no USB-serial port by itself other than a LaneTag Bridge that names itself, so a screen offers this to set the reader up | Proposed, lanetag 1.1 |
+
+`write`'s `force` and `slot`, proposed for lanetag 1.0:
+
+- `force` (bool, default false; 0 and 1 are accepted, anything else fails the call) lets a write
+  replace a vendor's data (Elegoo, Anycubic, TigerTag and others), or data lanetag-klipper does
+  not recognize, on an NTAG or ISO 15693 tag. That data is lost. Without it only blank,
+  OpenSpool, OpenPrintTag and Spoolman tags are written. MIFARE Classic (Bambu Lab, Creality,
+  Snapmaker) and ISO-DEP tags are never written, with or without `force`.
+- The tag is checked when it is read, not in the call. On a shared reader a refused tag leaves
+  `write.state` at `waiting` with the reason in `message`, and another tag may be held to the
+  reader. A screen asks the user before it sends `force`, and never sends it by itself.
+- `slot` (1-based) names the slot whose spool's tag is written. It is required where `slot_write`
+  is true, and fails the call on a shared reader. A slot write also fails while printing and while
+  scanning is disabled.
+- A slot holds one spool, so a refused tag ends a slot write as `failed`. No answer from the tag,
+  or a failed write, is tried again until `timeout`; `message` then asks the user to turn the
+  spool. After a write, a slot whose filament is loaded is read again, so the printer shows the
+  new filament.
 
 ### 1.4 Screen lease
 
@@ -1499,8 +1518,8 @@ without Spoolman. Written from the Klipper side, no Moonraker component.
 
 `vectors/lanetag/<major>.x/` in this repository, one JSON file per case: for 1.x the
 `consumed` call, the screen lease rules (`lease-*`, lease expiry with `advance`), `lane_data` under a native or plugin
-lease, `pa_override` (`pa-override-*`), and `write` refusing a color that is not RRGGBB
-(`write-bad-color-refused`). Each file holds:
+lease, `pa_override` (`pa-override-*`), and `write` (`write-*`): a color that is not RRGGBB, `force`,
+and `slot` with and without readers in the slots. Each file holds:
 
 | Key | Meaning |
 |---|---|
@@ -1518,5 +1537,5 @@ same files.
 
 | Contract | Change |
 |---|---|
-| 1.0 | Proposed: `contract` (also in `lane_tags lanetag_klipper`), `choices.slots[].lane`, `info.slots[].lane`, `pa_override`; endpoints `consumed`, `rescan`, `prompt`, `create_spool`, `write`, `write_cancel`; per-client leases |
+| 1.0 | Proposed: `contract` (also in `lane_tags lanetag_klipper`), `choices.slots[].lane`, `info.slots[].lane`, `pa_override`; endpoints `consumed`, `rescan`, `prompt`, `create_spool`, `write` (with `force` and `slot`), `write_cancel`; `slot_write`, `write.force`, `write.slot`; per-client leases |
 | 1.1 | Proposed: `registry_revision`; registry storage and its endpoints; `scale` in the status and the `scale` endpoint; the `ports` endpoint |
