@@ -373,6 +373,11 @@ One registry per printer, in Moonraker's database, for printers without Spoolman
 - A program becomes owner by itself only when there is no `meta` and no `spool_` key. Otherwise
   it takes over only when the user says so, and then it changes `owner` and nothing else. Ids and
   lane refs stay valid.
+- A registry with no `owner`, or with `spool_` keys and no `meta`, belongs to lanetag-klipper:
+  its 0.15.0 stores spools without `format` and `owner`. No other program treats it as free.
+  lanetag-klipper takes it as format 1.0 and adds both keys before its first other write. It also
+  raises `next_id` above the highest id in use, and changes no record for it. An absent `lanes`
+  is an empty one, and an absent optional field of a record is null.
 - `format` is `<major>.<minor>`. A program that does not know the major neither writes nor
   deducts. Keys it does not know, in a major it does know, are kept when it writes a record back.
 - The owner writes nothing until it has read the namespace. A failed read is not an empty

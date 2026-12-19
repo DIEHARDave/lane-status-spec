@@ -1,0 +1,89 @@
+{
+  "contract": "1.1",
+  "case": "Spools stored by lanetag-klipper 0.15.0, with no format or owner, stay in use",
+  "status": {
+    "lanetag_klipper": {
+      "contract": "1.1",
+      "pending": false,
+      "screen": "helixscreen-native",
+      "registry": "active",
+      "registry_revision": 7
+    }
+  },
+  "registry_before": {
+    "meta": {
+      "next_id": 4,
+      "revision": 7
+    },
+    "spool_3": {
+      "id": "3",
+      "registered": "2026-12-18T20:00:00Z",
+      "first_used": null,
+      "last_used": null,
+      "initial_weight": 1000,
+      "spool_weight": null,
+      "used_weight": 100,
+      "location": null,
+      "lot_nr": null,
+      "comment": null,
+      "archived": false,
+      "tags": [],
+      "last_lane": null,
+      "updated": "2026-12-18T20:00:00Z",
+      "filament": {
+        "name": "PLA Basic",
+        "material": "PLA",
+        "density": 1.24,
+        "diameter": 1.75,
+        "weight": 1000,
+        "spool_weight": null,
+        "color_hex": "1E88E5",
+        "multi_color_hexes": null,
+        "multi_color_direction": null,
+        "settings_extruder_temp": null,
+        "settings_bed_temp": null,
+        "orca_filament_id": null,
+        "vendor": {
+          "name": "Example",
+          "empty_spool_weight": null
+        }
+      }
+    }
+  },
+  "calls": [
+    {
+      "method": "printer.lanetag_klipper.spool_set",
+      "params": {
+        "id": "3",
+        "set": {
+          "comment": "x"
+        }
+      },
+      "result": {
+        "spool": {
+          "id": "3",
+          "comment": "x",
+          "used_weight": 100
+        }
+      }
+    }
+  ],
+  "after": {
+    "lanetag_klipper": {
+      "registry": "active"
+    }
+  },
+  "registry_after": {
+    "meta": {
+      "format": "1.0",
+      "owner": "lanetag-klipper",
+      "next_id": 4
+    },
+    "spool_3": {
+      "id": "3",
+      "comment": "x",
+      "used_weight": 100
+    }
+  },
+  "lane_data_written": false
+}
