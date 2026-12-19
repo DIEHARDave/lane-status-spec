@@ -1466,8 +1466,8 @@ objects. Every v0.13.1 endpoint also answers under `ff_nfc/`.
 - `force` (bool, default false; 0 and 1 are accepted, anything else fails the call) lets a write
   replace a vendor's data (Elegoo, Anycubic, TigerTag and others), or data lanetag-klipper does
   not recognize, on an NTAG or ISO 15693 tag. That data is lost. Without it only blank,
-  OpenSpool, OpenPrintTag and Spoolman tags are written. MIFARE Classic (Bambu Lab, Creality, Snapmaker) and ISO-DEP
-  tags are never written, with or without `force`.
+  OpenSpool, OpenPrintTag and Spoolman tags are written. MIFARE Classic (Bambu Lab, Creality,
+  Snapmaker) and ISO-DEP tags are never written, with or without `force`.
 - The tag is checked when it is read, not in the call. On a shared reader a refused tag leaves
   `write.state` at `waiting` with the reason in `message`, and another tag may be held to the
   reader. A screen asks the user before it sends `force`, and never sends it by itself.
