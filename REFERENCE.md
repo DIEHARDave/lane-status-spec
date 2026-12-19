@@ -1464,10 +1464,9 @@ objects. Every v0.13.1 endpoint also answers under `ff_nfc/`.
 `write`'s `force` and `slot`, proposed for lanetag 1.0:
 
 - `force` (bool, default false; 0 and 1 are accepted, anything else fails the call) lets a write
-  replace a vendor's data (Elegoo, Anycubic, TigerTag and others) on an NTAG or ISO 15693 tag.
-  The vendor's data is lost. Without it a tag in a vendor format lanetag-klipper knows is
-  refused, while blank, OpenSpool, OpenPrintTag and Spoolman tags, and tags whose data it does
-  not recognize, are overwritten. MIFARE Classic (Bambu Lab, Creality, Snapmaker) and ISO-DEP
+  replace a vendor's data (Elegoo, Anycubic, TigerTag and others), or data lanetag-klipper does
+  not recognize, on an NTAG or ISO 15693 tag. That data is lost. Without it only blank,
+  OpenSpool, OpenPrintTag and Spoolman tags are written. MIFARE Classic (Bambu Lab, Creality, Snapmaker) and ISO-DEP
   tags are never written, with or without `force`.
 - The tag is checked when it is read, not in the call. On a shared reader a refused tag leaves
   `write.state` at `waiting` with the reason in `message`, and another tag may be held to the
