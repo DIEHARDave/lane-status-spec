@@ -1428,6 +1428,7 @@ a line in §1.7, before a lanetag-klipper release ships them.
 | `remote`, `qr_scanning`, `qr_error`, `pressure_advance`, `backup_lanes` | | Network scans, camera QR scan, pressure-advance recording, AFC backup lanes. Not part of the screen contract | [V] |
 | `pa_override` | bool | lanetag-klipper sets pressure advance for the loaded spool: its override setting is on and it wraps `SET_PRESSURE_ADVANCE`. False on a printer without that command or without head-spool tracking. A screen that would set pressure advance on spool activation does not while this is true | Proposed, lanetag 1.0 |
 | `registry_revision` | int | Changes whenever a registry record changes (§1.5) | Proposed, lanetag 1.1 |
+| `scale` | object or null | The scale on a LaneTag Bridge: `source` (`hx711`, `bluetooth`), `state`, `device`, `grams` (int or null), `settled` (bool), `held` (bool: a `scale` call's `hold` is live, so no weight goes to the tracker on its own). Optional: `needs_zero` and `calibrated: false` (run tare, then calibrate), `error`, `sent` (the last weight sent: `grams`, `ok`, `message`, `spool_id`, `time`). Null without a scale | Proposed, lanetag 1.1 |
 | `contract` | string | §1.1 | Proposed, lanetag 1.0 |
 
 `lane_tags lanetag_klipper` [V]: `spec_version` `"0.1"`, `version` (the lanetag-klipper
@@ -1456,6 +1457,8 @@ objects. Every v0.13.1 endpoint also answers under `ff_nfc/`.
 | `create_spool` | `{}` | As `NFC_CREATE_SPOOL` | Proposed, lanetag 1.0 |
 | `write` | `{"spool"}` or `{"material", "color", "brand", "name"}` with optional whole-number `nozzle_temp`, `bed_temp` and `weight`, plus `format` (`auto`, `openspool`, `openprinttag`) and `timeout` | As `NFC_WRITE`; progress in `write` | Proposed, lanetag 1.0 |
 | `write_cancel` | `{}` | As `NFC_WRITE_CANCEL` | Proposed, lanetag 1.0 |
+| `scale` | `{}`, optional `hold` (s, up to 300: no automatic weight send while a client shows the scale; sent with every poll), `action` (`tare`, `calibrate` with `grams`, `empty`, `full`, `current`, `pick` with `spool` and optional `label`, `settings` with `settings`), `grams`, `settings` | Replies `reader`, `bridge`, `settings`, `scale` (as in §1.2), `options`, `last` (the spool to weigh: `title`, `uid`, `time`, `picked`, `spool_id`, `tracker`, `spool`, `filament`), `action` and `printing`. An action runs in the reader's thread: `action` has `id` and `state` (`running`, `done`, `failed`, with `message`); poll until that `id` is done. `pick` weighs that spool instead of the last scan until a newer scan; `spool: 0` forgets it. `settings` restarts the bridge and is refused while printing | Proposed, lanetag 1.1 |
+| `ports` | `{}`, or `{"port", "role"}` (`role` `reader` or `scale`), or `{"forget": true, "role"}` | Replies `ports` (each USB serial port: `path`, `stable` (its `/dev/serial/by-id` name), `vid`, `pid`, `product`, `auto` (opened without being named), `in_use`, `excluded` (a Klipper MCU or another config section uses it), `role`), `reader` and `scale` (`device`, `source`: `config`, `saved` or `""`, `path`), `find` and `printing`. `port` tries only that port for the role and keeps it; `forget` forgets the kept port. Runs in the reader's thread: `find` has `id` and `state` (`queued`, `running`, `done`, `failed`, with `message`). Refused while printing and when the config names the port. lanetag-klipper opens no USB-serial port by itself other than a LaneTag Bridge that names itself, so a screen offers this to set the reader up | Proposed, lanetag 1.1 |
 
 ### 1.4 Screen lease
 
@@ -1494,15 +1497,17 @@ without Spoolman. Written from the Klipper side, no Moonraker component.
 
 ### 1.6 Test vectors
 
-`vectors/lanetag/<major>.x/` in this repository, one JSON file per case; the first is
-`vectors/lanetag/1.x/consumed-closes-pending.json`. Each file holds:
+`vectors/lanetag/<major>.x/` in this repository, one JSON file per case: for 1.x the
+`consumed` call, the screen lease rules (`lease-*`, lease expiry with `advance`), `lane_data` under a native or plugin
+lease, `pa_override` (`pa-override-*`), and `write` refusing a color that is not RRGGBB
+(`write-bad-color-refused`). Each file holds:
 
 | Key | Meaning |
 |---|---|
 | `contract` | The contract version the case was written for |
 | `case` | One sentence: what must happen |
 | `status` | The status as Klipper sends it before the calls; a partial frame lists only changed keys |
-| `calls` | Requests a client makes (`method`, `params`) and lanetag-klipper's `result` or `error`. A `result` lists the keys the reply must hold; the reply may hold others |
+| `calls` | Requests a client makes (`method`, `params`) and lanetag-klipper's `result` or `error`. A `result` lists the keys the reply must hold; the reply may hold others. `"error": true` means the call must fail and change nothing. A step `{"advance": <s>}` instead of a request moves the replayer's clock forward s seconds (no real wait); its optional `status` lists keys the status must hold right after. A lease of s seconds taken at time t is live before t + s and gone at t + s |
 | `after` | Keys the status must hold once the calls are answered |
 | `lane_data_written` | Whether lanetag-klipper writes `lane_data` in the case |
 
@@ -1514,4 +1519,4 @@ same files.
 | Contract | Change |
 |---|---|
 | 1.0 | Proposed: `contract` (also in `lane_tags lanetag_klipper`), `choices.slots[].lane`, `info.slots[].lane`, `pa_override`; endpoints `consumed`, `rescan`, `prompt`, `create_spool`, `write`, `write_cancel`; per-client leases |
-| 1.1 | Proposed: `registry_revision`; registry storage and its endpoints |
+| 1.1 | Proposed: `registry_revision`; registry storage and its endpoints; `scale` in the status and the `scale` endpoint; the `ports` endpoint |
