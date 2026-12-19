@@ -1458,6 +1458,7 @@ objects. Every v0.13.1 endpoint also answers under `ff_nfc/`.
 | `write` | `{"spool"}` or `{"material", "color", "brand", "name"}` with optional whole-number `nozzle_temp`, `bed_temp` and `weight`, plus `format` (`auto`, `openspool`, `openprinttag`) and `timeout` | As `NFC_WRITE`; progress in `write` | Proposed, lanetag 1.0 |
 | `write_cancel` | `{}` | As `NFC_WRITE_CANCEL` | Proposed, lanetag 1.0 |
 | `scale` | `{}`, optional `hold` (s, up to 300: no automatic weight send while a client shows the scale; sent with every poll), `action` (`tare`, `calibrate` with `grams`, `empty`, `full`, `current`, `pick` with `spool` and optional `label`, `settings` with `settings`), `grams`, `settings` | Replies `reader`, `bridge`, `settings`, `scale` (as in §1.2), `options`, `last` (the spool to weigh: `title`, `uid`, `time`, `picked`, `spool_id`, `tracker`, `spool`, `filament`), `action` and `printing`. An action runs in the reader's thread: `action` has `id` and `state` (`running`, `done`, `failed`, with `message`); poll until that `id` is done. `pick` weighs that spool instead of the last scan until a newer scan; `spool: 0` forgets it. `settings` restarts the bridge and is refused while printing | Proposed, lanetag 1.1 |
+| `ports` | `{}`, or `{"port", "role"}` (`role` `reader` or `scale`), or `{"forget": true, "role"}` | Replies `ports` (each USB serial port: `path`, `stable` (its `/dev/serial/by-id` name), `vid`, `pid`, `product`, `auto` (opened without being named), `in_use`, `excluded` (a Klipper MCU or another config section uses it), `role`), `reader` and `scale` (`device`, `source`: `config`, `saved` or `""`, `path`), `find` and `printing`. `port` tries only that port for the role and keeps it; `forget` forgets the kept port. Runs in the reader's thread: `find` has `id` and `state` (`queued`, `running`, `done`, `failed`, with `message`). Refused while printing and when the config names the port. lanetag-klipper opens no USB-serial port by itself other than a LaneTag Bridge that names itself, so a screen offers this to set the reader up | Proposed, lanetag 1.1 |
 
 ### 1.4 Screen lease
 
@@ -1518,4 +1519,4 @@ same files.
 | Contract | Change |
 |---|---|
 | 1.0 | Proposed: `contract` (also in `lane_tags lanetag_klipper`), `choices.slots[].lane`, `info.slots[].lane`, `pa_override`; endpoints `consumed`, `rescan`, `prompt`, `create_spool`, `write`, `write_cancel`; per-client leases |
-| 1.1 | Proposed: `registry_revision`; registry storage and its endpoints; `scale` in the status and the `scale` endpoint |
+| 1.1 | Proposed: `registry_revision`; registry storage and its endpoints; `scale` in the status and the `scale` endpoint; the `ports` endpoint |
