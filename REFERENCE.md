@@ -1557,7 +1557,10 @@ weight", as `gross_weight` does. Its replies name a local spool with tracker `lo
 `vectors/lanetag/<major>.x/` in this repository, one JSON file per case: for 1.x the
 `consumed` call, the screen lease rules (`lease-*`, lease expiry with `advance`), `lane_data` under a native or plugin
 lease, `pa_override` (`pa-override-*`), and `write` (`write-*`): a color that is not RRGGBB, `force`,
-and `slot` with and without readers in the slots. Each file holds:
+and `slot` with and without readers in the slots. For 1.1 also the registry (`registry-*`), the
+`pressure_advance` endpoint (`pa-endpoint-*`: the head's spool, a `spool_ref` no longer on the
+head, another nozzle size or type, a high-flow field, refused requests, a local spool, no Spoolman)
+and the K in the lane records lanetag-klipper writes (`pa-lane-*`). Each file holds:
 
 | Key | Meaning |
 |---|---|
@@ -1568,7 +1571,11 @@ and `slot` with and without readers in the slots. Each file holds:
 | `after` | Keys the status must hold once the calls are answered |
 | `lane_data_written` | Whether lanetag-klipper writes `lane_data` in the case |
 | `registry_before`, `registry_after` | Registry cases only (`registry-*`): the `local_spools` keys stored before the calls, and those that must hold after. A record in `registry_after` lists only the fields it must hold, and a key with the value null must be absent |
-| `scan` | Registry cases only: the pending scan, as `last` would show it |
+| `scan` | Registry and `pa-lane-*` cases: the pending scan, as `last` would show it (`pa-lane-*` give only its `spool_ref`) |
+| `heads` | Pressure advance cases (`pa-*` but `pa-override-*`): the printer's heads by number, each `{"nozzle_mm", "high_flow", "spool_ref"}` (the spool lanetag-klipper knows on it, or null), optionally `preset` (the OrcaSlicer filament preset it printed with last) and `lanes` (the lane records it feeds). `status.lanetag_klipper.pressure_advance` gives the printer's `key` and its `store`, `spoolman` or `moonraker` (no Spoolman) |
+| `spoolman_before`, `spoolman_after` | Pressure advance cases: Spoolman's spools by id, `{"filament": {"id", "extra"}}`, before the calls, and the extras that must hold after. An extra with the value null must be absent |
+| `pa_db_after` | `pa-endpoint-*` without Spoolman: what lanetag-klipper's own store (Moonraker namespace `lanetag_pa`) must hold after, `{"filaments": {preset: {nozzle: {"value", "source"}}}}`; nozzle `04`, `06_hf` |
+| `lane_data_after` | `pa-lane-*`: keys the lane records must hold after, by record key. Null means null or absent: both read as unset |
 
 A replayer skips a case whose minor is above the contract it implements.
 
