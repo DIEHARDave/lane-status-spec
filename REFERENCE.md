@@ -985,6 +985,7 @@ Group 2: proposed fields Orca doesn't read yet.
 | `pressure_advance` | number\|null | s | MAY | Klipper's linear `pressure_advance` K for this spool on `extruder_index`'s nozzle, 4 decimals. Never a nonlinear model's value. A value outside 0 to 2 reads as unset | no | H (fork: Spoolman `flow_k`) |
 | `pressure_advance_source` | string\|null | | with PA | `"spoolman"`, `"calibration"` (a tuner or the printer measured it), `"tag"`, `"user"` | no | H |
 | `pressure_advance_nozzle_mm` | number\|null | mm | MAY with PA | Nozzle diameter the K was found with. A consumer SHOULD NOT apply the K on a nozzle of another size; null means unknown, and the K applies. One K per lane, not one per size | no | H |
+| `pressure_advance_nozzle_high_flow` | bool\|null | | MAY with PA | Whether that nozzle was high-flow. Same rule as the size: no K across a known mismatch, null means unknown | no | — |
 | `flow_ratio` | number | | MAY | Extrusion multiplier | no | — |
 | `nozzle_diameter_mm` | number | mm | MAY | Of the extruder in `extruder_index`. Saves a `configfile` read | no | — |
 | `spool_id` | int\|null | | SHOULD | Spoolman spool id | no | A H HH |
@@ -1521,8 +1522,9 @@ Spoolman ids and are null for a local spool.
 A screen that remembers spools without asking calls `create_spool` with `uid` before `assign` or
 `consumed` when `choices.create_spool` is true.
 
-**New endpoints.** `id` is a record's `id`. All but `spools` and `spool` fail, changing nothing,
-unless `registry` is `active`; `export_spoolman` needs `spoolman` instead.
+**New endpoints.** `id` is a record's `id`. All but `spools`, `spool` and
+`pressure_advance` fail, changing nothing, unless `registry` is `active`; `export_spoolman` needs
+`spoolman` instead.
 
 | Endpoint | Body | Effect |
 |---|---|---|
@@ -1532,6 +1534,7 @@ unless `registry` is `active`; `export_spoolman` needs `spoolman` instead.
 | `spool_lane` | `{"lane", "id"}`, `id` null for none | The lane holds that spool now. Sets `lanes` and `last_lane` |
 | `spool_archive` | `{"id", "archived": bool}` | Archiving also takes the spool out of `lanes` |
 | `spool_delete` | `{"id"}` | Removes the record and its `lanes` entry. Fails while the spool feeds |
+| `pressure_advance` | `{"head", "k", "nozzle_mm", "high_flow", "source"}`, optional `spool_ref` | Saves a K for the spool on that head: in the record of a local spool, in lanetag-klipper's field for that printer and nozzle for a Spoolman spool. Fails, changing nothing, when `spool_ref` is no longer the head's spool, or the head has none. Replies `{"spool_ref"}`. Needs no registry. While `pa_override` is true a screen saves a K here and nowhere else |
 | `export_spoolman` | `{}`, optional `ids` | Starts the SPEC.md §6.1 export of every record that is not exported, or of `ids`. Progress in `registry_export` |
 
 A weight from the `scale` endpoint or the scale itself follows SPEC.md §6.2 "Correcting the
@@ -1577,4 +1580,4 @@ same files.
 | Contract | Change |
 |---|---|
 | 1.0 | Proposed: `contract` (also in `lane_tags lanetag_klipper`), `choices.slots[].lane`, `info.slots[].lane`, `pa_override`; endpoints `consumed`, `rescan`, `prompt`, `create_spool`, `write` (with `force` and `slot`), `write_cancel`; `slot_write`, `write.force`, `write.slot`; per-client leases |
-| 1.1 | Proposed: the local spool registry (§1.5): `registry`, `registry_revision`, `registry_export`, `last.spool_ref`, `spool_ref` in replies; `local` refs in `consumed`; endpoints `spools`, `spool`, `spool_set`, `spool_lane`, `spool_archive`, `spool_delete`, `export_spoolman`; `scale` in the status and the `scale` endpoint; the `ports` endpoint |
+| 1.1 | Proposed: the local spool registry (§1.5): `registry`, `registry_revision`, `registry_export`, `last.spool_ref`, `spool_ref` in replies; `local` refs in `consumed`; endpoints `spools`, `spool`, `spool_set`, `spool_lane`, `spool_archive`, `spool_delete`, `pressure_advance`, `export_spoolman`; `scale` in the status and the `scale` endpoint; the `ports` endpoint |
