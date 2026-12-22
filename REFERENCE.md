@@ -982,8 +982,9 @@ Group 2: proposed fields Orca doesn't read yet.
 | `remaining_weight_g` | number | g | SHOULD | Negative = unknown | no | H (AFC `weight`) |
 | `total_weight_g` | number | g | MAY | Full net weight | no | H |
 | `remain_percent` | int | % | MAY | 0-100, −1 unknown | no | — |
-| `pressure_advance` | number | s | MAY | Klipper `pressure_advance` for this spool on `extruder_index`'s nozzle | no | (fork: Spoolman `flow_k`) |
-| `pressure_advance_source` | string | | with PA | `"spoolman"`, `"calibration"`, `"tag"`, `"user"` | no | — |
+| `pressure_advance` | number\|null | s | MAY | Klipper's linear `pressure_advance` K for this spool on `extruder_index`'s nozzle, 4 decimals. Never a nonlinear model's value. A value outside 0 to 2 reads as unset | no | H (fork: Spoolman `flow_k`) |
+| `pressure_advance_source` | string\|null | | with PA | `"spoolman"`, `"calibration"` (a tuner or the printer measured it), `"tag"`, `"user"` | no | H |
+| `pressure_advance_nozzle_mm` | number\|null | mm | MAY with PA | Nozzle diameter the K was found with. A consumer SHOULD NOT apply the K on a nozzle of another size; null means unknown, and the K applies. One K per lane, not one per size | no | H |
 | `flow_ratio` | number | | MAY | Extrusion multiplier | no | — |
 | `nozzle_diameter_mm` | number | mm | MAY | Of the extruder in `extruder_index`. Saves a `configfile` read | no | — |
 | `spool_id` | int\|null | | SHOULD | Spoolman spool id | no | A H HH |
