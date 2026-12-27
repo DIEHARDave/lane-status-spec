@@ -71,7 +71,7 @@ Every producer MUST publish a Klipper object named `lane_status`:
 | `compat_profiles` | list | Extra surfaces published: `afc`, `slicer` |
 | `units`, `lanes` | lists | Names; lanes in display order |
 | `current_lane` | string or null | Lane feeding the active extruder |
-| `switches_active_spool` | bool | Whether this producer switches Moonraker's active spool as the feeding lane changes (section 6.3) |
+| `switches_active_spool` | bool | Whether switching Moonraker's active spool as the feeding lane changes is this producer's job on the machine (section 6.3) |
 | `state` | string | `Idle`, `Loading`, `Unloading`, `Ejecting`, `Error`, ... (AFC's words, capitalized; the full list is REFERENCE.md Part A §4.1). A tool changer SHOULD use `ToolSwap` for a whole change, or `ToolDock` and `ToolPickup` for its halves, and SHOULD NOT report a change as `Loading` or `Unloading` |
 | `error` | object | `{active, message, type}` |
 
@@ -151,7 +151,7 @@ settling a pending tag. Its keys, every one present from the first status (secti
 | `tags` | object | The same object as `lane_status.tags` above, read the same way |
 | `assign` | string | The command that ties the pending tag to a lane; it takes `LANE=` with the producer's lane name |
 | `cancel` | string | The command that dismisses the pending tag |
-| `switches_active_spool` | bool | Whether this reader module switches Moonraker's active spool as the feeding lane changes (section 6.3) |
+| `switches_active_spool` | bool | Whether switching Moonraker's active spool as the feeding lane changes is this reader module's job on the machine (section 6.3) |
 
 A reader entry in `tags.readers`, here or in `lane_status`, MAY add `port`: where the reader is
 attached (a serial or USB path), or `null`. For example, a single shared reader with a tag
@@ -450,16 +450,17 @@ that another already does (REFERENCE.md Part C, "Who links lanes to a tracker to
 
 - **One switcher per machine.** At most one component switches the active spool as the feed
   changes.
-- **The switcher says so.** A component on the printer that switches it MUST report
-  `switches_active_spool: true` in its own Klipper status: a producer in `lane_status`, a tag
-  reader in its `lane_tags <name>` object, any other component in an object of its own. It
-  reports `false` while it would not switch, for example with no lane linked to a spool. Like
-  every key, it is present from the first status (section 2.2).
-- **Others stand down.** While any object reports `switches_active_spool: true`, a consumer
-  (a screen, a web interface, a Moonraker plugin) MUST NOT switch the active spool on a load,
-  an unload or a tool change. It MAY still set it once for the user's own edit of the feeding
-  lane's spool, which a switcher acting on feed changes would not see until the next change.
-  With no object reporting `true`, a consumer MAY switch it itself.
+- **The switcher says so.** `switches_active_spool: true` means switching is that
+  component's job on this machine. Only two objects carry the key, the ones a consumer can
+  find: the producer's `lane_status` and a tag reader's `lane_tags <name>`. It stays `true`
+  while no lane is linked to a spool, so an unlink mid-print doesn't hand switching back to a
+  screen. Like every key, it is present from the first status (section 2.2).
+- **Others stand down.** While either object reports `switches_active_spool: true`, a
+  consumer (a screen, a web interface, a Moonraker plugin) MUST NOT set the active spool. With
+  no object reporting `true`, a consumer MAY switch it itself.
+- **Edits go to whatever keeps the links.** A consumer that changes a lane's spool sends the
+  change to the component that keeps the lane-to-spool links (`SET_SPOOL_ID LANE= SPOOL_ID=`,
+  section 3), not to Moonraker. The switcher applies it at once when that lane is feeding.
 - **How a switcher switches.** At each change of `current_lane`, tool changes included, it
   makes the new lane's spool the active one: the record's `spool_id`, or `spool.id` when
   `spool.tracker` is `spoolman`. When nothing feeds, or the feeding lane has no Spoolman spool,
@@ -469,8 +470,8 @@ that another already does (REFERENCE.md Part C, "Who links lanes to a tracker to
 - **Local spools.** A printer without Spoolman has no active spool. Usage of local spools is
   the registry owner's deduction (section 6.2), not a switcher's.
 
-An object that switches the active spool and predates this section (SpoolLink's `spoollink`,
-for example) MAY be treated by a consumer as reporting `true`.
+A switcher that predates this section (SpoolLink's `spoollink`) MAY be treated by a consumer
+as reporting `true`; it keeps its own links, so a consumer leaves its edits to it.
 
 ### 7. Versioning
 
